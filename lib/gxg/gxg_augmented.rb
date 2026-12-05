@@ -39,8 +39,9 @@ class NilClass
   def initialize_clone
     nil
   end
-  alias :initialize_dup :initialize_clone
-  alias :dup :initialize_clone
+  # FIXME: getting private method :dup collisions
+  # alias :initialize_dup :initialize_clone
+  # alias :dup :initialize_clone
   def clone()
     initialize_clone
   end
