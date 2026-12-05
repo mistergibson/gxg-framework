@@ -40,6 +40,7 @@ class NilClass
     nil
   end
   # FIXME: getting private method :dup collisions
+  # See: https://github.com/rails/rails/issues/60160
   # alias :initialize_dup :initialize_clone
   # alias :dup :initialize_clone
   def clone()

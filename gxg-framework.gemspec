@@ -1,6 +1,6 @@
 Gem::Specification.new do |s|
   s.name        = 'gxg-framework'
-  s.version     = '0.0.72'
+  s.version     = '0.0.74'
   s.licenses    = ['HIPPOCRATIC 2.1', 'https://firstdonoharm.dev/version/2/1/license.html']
   s.summary     = "GxG Framework"
   s.description = "GxG Framework"
@@ -44,7 +44,8 @@ Gem::Specification.new do |s|
   s.add_runtime_dependency 'matrix_sdk'
   s.add_runtime_dependency 'state_machines'
   s.add_runtime_dependency 'net-ldap'
-  s.add_runtime_dependency 'nextcloud'
+  # FIXME: https://github.com/rails/rails/issues/60160
+  # s.add_runtime_dependency 'nextcloud'
   s.add_runtime_dependency 'stanford-core-nlp'
   s.add_runtime_dependency 'activitypub'
   # ### Database Adapters:

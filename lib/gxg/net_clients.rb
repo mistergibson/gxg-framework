@@ -12,7 +12,8 @@ require 'net/imap'
 require 'gmail_xoauth'
 require 'mail'
 require 'matrix_sdk'
-require 'nextcloud'
+# FIXME: nextcloud uses old activesupport 5.x (now on 8.x) skip for now. Waiting on this bug: https://github.com/rails/rails/issues/60160
+# require 'nextcloud'
 require 'activitypub'
 # GxG:
 module GxG
