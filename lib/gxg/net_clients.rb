@@ -13,6 +13,7 @@ require 'gmail_xoauth'
 require 'mail'
 require 'matrix_sdk'
 require 'nextcloud'
+require 'activitypub'
 # GxG:
 module GxG
   #
