@@ -87,7 +87,7 @@ module GxG
       if RUBY_PLATFORM.split("-")[1] == "unknown"
         platform = RUBY_PLATFORM.split("-")[2]
       else
-        if RUBY_ENGINE = "rbx"
+        if RUBY_ENGINE == "rbx"
           platform = RUBY_PLATFORM.split("-")[2]
         else
           platform = RUBY_PLATFORM.split("-")[1]
