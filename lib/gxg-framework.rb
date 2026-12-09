@@ -608,6 +608,25 @@ unless load_error
       end
     end
     #
+    def self.valid_federation_address?(the_string=nil)
+      result = false
+      #
+      if the_string.to_s.size > 0
+        address_buffer = the_string.split("/")
+        if address_buffer[0] == ""
+          tempvalue = address_buffer.shift
+        end
+        # ### Federation Addressing:
+        # <uuid> = local channel uuid
+        # <server-uuid>/<channel-uuid> is a fully qualified Federation Address
+        if ::GxG::valid_uuid?(address_buffer[0].to_s) && ::GxG::valid_uuid?(address_buffer[1].to_s)
+          result = true
+        end
+      end
+      #
+      result
+    end
+    #
     def self.sql_statement?(the_string)
       # See: https://larrysteinle.com/2011/02/20/use-regular-expressions-to-detect-sql-code-injection/
       if /('(''|[^'])*')|(;)|(\\x08(ALTER|CREATE|DELETE|DROP|EXEC(UTE){0,1}|INSERT( +INTO){0,1}|MERGE|SELECT|UPDATE|UNION( +ALL){0,1})\\x08)/.match(the_string)

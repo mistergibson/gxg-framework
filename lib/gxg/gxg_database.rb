@@ -597,6 +597,12 @@ module GxG
             :password_hash => {:type => :varchar, :options => {:size => 259, :null => false, :default => ""}, :bytes => 259},
             :version => {:type => :numeric, :options => {:default => ::BigDecimal.new("0.0")}, :bytes => 256}
           },
+          :tokens => {
+            :dbid => {:type => :integer, :options => {:unique => true, :primary_key => true, :auto_increment => true}, :bytes => ([ -1 ].pack('l!').length)},
+            :uuid => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
+            :credential => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
+            :token_hash => {:type => :varchar, :options => {:size => 259, :null => false, :default => ""}, :bytes => 259}
+          },
           :roles => {
             :dbid => {:type => :integer, :options => {:unique => true, :primary_key => true, :auto_increment => true}, :bytes => ([ -1 ].pack('l!').length)},
             :uuid => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
@@ -901,6 +907,97 @@ module GxG
         result
       end
       #
+      def token_create(the_token=nil, use_credential=nil)
+        # :tokens => {
+        #   :dbid => {:type => :integer, :options => {:unique => true, :primary_key => true, :auto_increment => true}, :bytes => ([ -1 ].pack('l!').length)},
+        #   :uuid => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
+        #   :credential => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
+        #   :token_hash => {:type => :varchar, :options => {:size => 259, :null => false, :default => ""}, :bytes => 259}
+        # }
+        result = nil
+        if @authority
+          result = @authority.token_create(the_token, use_credential)
+        else
+          if self.alive?
+            if self.open?
+              if self.db_permissions()[:write]
+                begin
+                  unless use_credential.to_s.size > 0
+                    raise Exception.new("You MUST provide a vallid UUID as a credential to authorize.")
+                  end
+                  if the_token.to_s.size > 0
+                    if the_token.to_s.size > 256
+                      the_token = the_token.to_s[(0..255)].to_s
+                    end
+                    the_uuid = ::GxG::uuid_generate()
+                    while (@connector[:tokens].filter({:uuid => (the_uuid.to_s)}).count > 0)
+                        the_uuid = ::GxG::uuid_generate()
+                    end
+                    salt = ::SecureRandom.base64(24)
+                    pbkdf2 = ::OpenSSL::PKCS5::pbkdf2_hmac_sha1(the_token, salt, 1000, 24)
+                    token_hash = [salt, ::Base64.strict_encode64(pbkdf2)].join("\t")
+                    if (@connector[:tokens].filter({:token_hash => (token_hash.to_s)}).count > 0)
+                      raise Exception.new("token in use -- Aborting")
+                    else
+                      @connector[:tokens].insert({:uuid => (the_uuid.to_s), :credential => (use_credential.to_s), :token_hash => (token_hash)})
+                    end
+                    result = the_uuid.to_s.to_sym
+                  end
+                  #
+                rescue Exception => the_error
+                  log_error({:error => the_error, :parameters => {:the_token => the_token, :credential => use_credential.to_s}})
+                end
+              end
+            end
+          end
+        end
+        result
+      end
+      #
+      def token_destroy(the_uuid=nil)
+        result = false
+        if ::GxG::valid_uuid?(the_uuid)
+          @connector[:tokens].filter({:uuid => (the_uuid.to_s)}).delete
+          result = true
+        end
+        result
+      end
+      #
+      def token_credential(the_token=nil)
+          # :tokens => {
+          #   :dbid => {:type => :integer, :options => {:unique => true, :primary_key => true, :auto_increment => true}, :bytes => ([ -1 ].pack('l!').length)},
+          #   :uuid => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
+          #   :credential => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
+          #   :token_hash => {:type => :varchar, :options => {:size => 259, :null => false, :default => ""}, :bytes => 259}
+          # }
+        result = nil
+        if @authority
+          result = @authority.token_credential(the_token)
+        else
+          if self.alive?
+            if self.open?
+              begin
+                if the_token.to_s.size > 0
+                  if the_token.to_s.size > 256
+                    the_token = the_token.to_s[(0..255)].to_s
+                  end
+                  salt = ::SecureRandom.base64(24)
+                  pbkdf2 = ::OpenSSL::PKCS5::pbkdf2_hmac_sha1(the_token, salt, 1000, 24)
+                  token_hash = [salt, ::Base64.strict_encode64(pbkdf2)].join("\t")
+                  record = @connector[:tokens].filter({:token_hash => (token_hash.to_s)}).first
+                  if record
+                    result = record[:credential].to_s.to_sym
+                  end
+                end
+              rescue Exception => the_error
+                log_error({:error => the_error, :parameters => {:the_token => the_token}})
+              end
+            end
+          end
+        end
+        result
+      end
+      #
       def user_credential(the_user_id="", the_password="")
         result = nil
         if @authority
@@ -922,10 +1019,12 @@ module GxG
                         log_warn("Password attempt invalid for #{the_user_id}")
                       end
                     else
-                      raise Exception, "UserID not found: #{the_user_id}"
+                      # raise Exception, "UserID not found: #{the_user_id}"
+                      result = self.token_credential(the_user_id)
                     end
                   else
-                    raise Exception, "Empty password not supported"
+                    # raise Exception, "Empty password not supported"
+                    result = self.token_credential(the_user_id)
                   end
                 else
                   raise Exception, "Oversized UserID attempted: #{the_user_id}"

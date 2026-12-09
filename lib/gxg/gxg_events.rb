@@ -1,8 +1,63 @@
 #
 module GxG
-  #
-  GXG_FEDERATION = {:title => "Untitled", :uuid => nil, :access_url => nil, :servers => {}, :connections => {}}
+  # ############################################################################# Federation Supports
+  GXG_FEDERATION = {:title => "Untitled", :uuid => nil, :access_url => nil, :status => :maintenance, :servers => {}, :connections => {}}
   GXG_FEDERATION_SAFETY = Mutex.new
+  # ### Federation Server Status
+  def self.federation_status()
+     ::GxG::GXG_FEDERATION_SAFETY.synchronize {
+      ::GxG::GXG_FEDERATION[:status]
+     }
+  end
+  def self.federation_status=(the_status=nil)
+    if [:available, :unavailable, :maintenance].include?(the_status.to_s.downcase.to_sym)
+     ::GxG::GXG_FEDERATION_SAFETY.synchronize {
+      ::GxG::GXG_FEDERATION[:status] = (the_status.to_s.downcase.to_sym)
+     }
+    end
+  end
+  # ### Federation Title
+  def self.federation_title()
+     ::GxG::GXG_FEDERATION_SAFETY.synchronize {
+      ::GxG::GXG_FEDERATION[:title]
+     }
+  end
+  def self.federation_title=(the_title="Untitled")
+     ::GxG::GXG_FEDERATION_SAFETY.synchronize {
+      ::GxG::GXG_FEDERATION[:title] = the_title[(0..255)]
+     }
+  end
+  # ### Federation UUID
+  def self.federation_uuid()
+     ::GxG::GXG_FEDERATION_SAFETY.synchronize {
+      ::GxG::GXG_FEDERATION[:uuid]
+     }
+  end
+  def self.federation_uuid=(the_uuid=nil)
+    if ::GxG::valid_uuid?(the_uuid)
+     ::GxG::GXG_FEDERATION_SAFETY.synchronize {
+      ::GxG::GXG_FEDERATION[:uuid] = the_uuid
+     }
+    end
+  end
+  # ### Federation Outside Access URL
+  def self.federation_access_url()
+     ::GxG::GXG_FEDERATION_SAFETY.synchronize {
+      ::GxG::GXG_FEDERATION[:access_url]
+     }
+  end
+  def self.federation_access_url=(the_access_url=nil)
+    begin
+      if the_access_url
+      ::GxG::GXG_FEDERATION_SAFETY.synchronize {
+        ::GxG::GXG_FEDERATION[:access_url] =  ::URI.parse(the_access_url.to_s).to_s
+      }
+      end
+    rescue Exception => the_error
+      log_error({:result => nil, :error => the_error, :parameters => {:access_url =>the_access_url }})
+    end
+  end
+  # ### Federation Servers
   def self.federation_servers()
     result = {}
     ::GxG::GXG_FEDERATION_SAFETY.synchronize {
@@ -10,6 +65,37 @@ module GxG
         result[(uuid.to_s.to_sym)] = server
       end
     }
+    result
+  end
+  #
+  def self.server_available?(the_reference=nil)
+    result = false
+    the_uuid = nil
+    the_servers = ::GxG::federation_servers()
+    #
+    if ::GxG::valid_uuid?(the_reference.to_s)
+      the_uuid = the_reference.to_s.to_sym
+    else
+      the_servers.each_pair do |server_uuid, the_server|
+        if the_server.respond_to?(:title)
+          if the_server.title == the_reference
+            the_uuid = server_uuid
+            break
+          end
+        end
+      end
+    end
+    #
+    if the_uuid
+      the_server = the_servers[(the_uuid)]
+      if the_server
+        result = (the_server.status == :available)
+      end
+      if ::GxG::federation_uuid() == the_uuid
+        result = (::GxG::federation_status() == :available)
+      end
+    end
+    #
     result
   end
   #
@@ -123,7 +209,9 @@ module GxG
     end
     #
     class ChannelManager
-      #
+      # ### Federation Addressing:
+      # <uuid> = local channel uuid
+      # <server-uuid>/<channel-uuid> is a fully qualified Federation Address
       def update_channels
         result = false
         channels = []
