@@ -3724,7 +3724,18 @@ module GxG
                   content << entry[:content]
                 end
                 if content.size > 0
-                  result = content.unserialize()
+                  begin
+                    data = ::JSON::parse((content.decode64), :symbolize_names => true)
+                  rescue Exception => the_error
+                    data = nil
+                    log_error({:error => the_error})
+                  end
+                  if data.is_a?(::Hash)
+                    result = ::Hash::gxg_import(data)[:object]
+                  end
+                  # Encoded As: {:object => object}.gxg_export.to_json.encode64
+                  # result = content.unserialize()
+                  # ???
                 end
               end
             else
@@ -3764,7 +3775,9 @@ module GxG
               end
               if record
                 @connector[:settings].filter({:dbid => (record[:dbid])}).update({:version => (record[:version] + 0.0001)})
-                content = object.serialize()
+                # FIXME : Use only technology agnostic object storage
+                # content = object.serialize()
+                content = {:object => object}.gxg_export.to_json.encode64
                 old_segments = []
                 @connector[:text_page].select(:dbid).where({:parent_uuid => record[:uuid].to_s}).order(:ordinal).each do |entry|
                   old_segments << entry[:dbid]
