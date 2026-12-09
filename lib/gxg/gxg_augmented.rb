@@ -3635,8 +3635,12 @@ class Hash
       list
     end
     export_record = Proc.new do |the_value|
-      if the_value.is_any?(Integer, Float, String)
-        {:type => (the_value.class.to_s), :content => the_value}
+      if the_value.is_any?(Integer, Float, String, ::GxG::ByteArray)
+        if the_value.is_a?(::GxG::ByteArray)
+          {:type => (the_value.class.to_s), :content => the_value.to_s.encode64}
+        else
+          {:type => (the_value.class.to_s), :content => the_value}
+        end
       else
         {:type => (the_value.class.to_s), :content => the_value.to_s}
       end
@@ -3678,6 +3682,11 @@ class Hash
           if value.is_a?(String)
             begin
               the_class = eval(type)
+              if the_class == ::GxG::ByteArray
+                if value.base64?
+                  value = value.decode64
+                end
+              end
               if the_class.respond_to?(:parse)
                 value = the_class.parse(value)
               else
