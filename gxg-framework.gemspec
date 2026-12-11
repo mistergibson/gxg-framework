@@ -1,6 +1,6 @@
 Gem::Specification.new do |s|
   s.name        = 'gxg-framework'
-  s.version     = '0.0.75'
+  s.version     = '0.0.76'
   s.licenses    = ['HIPPOCRATIC 2.1', 'https://firstdonoharm.dev/version/2/1/license.html']
   s.summary     = "GxG Framework"
   s.description = "GxG Framework"
@@ -48,7 +48,8 @@ Gem::Specification.new do |s|
   # s.add_runtime_dependency 'nextcloud'
   s.add_runtime_dependency 'stanford-core-nlp'
   s.add_runtime_dependency 'activitypub'
-  s.add_runtime_dependency 'shikashi'
+  # FIXME: waiting on this bug: https://github.com/tario/getsource/issues/6
+  # s.add_runtime_dependency 'shikashi'
   # ### Database Adapters:
   if ::RUBY_ENGINE == "jruby"
     s.add_runtime_dependency 'jdbc-sqlite3', '= 3.6.14.2.056'

@@ -1,4 +1,5 @@
-require 'shikashi'
+# FIXME: waiting on this bug: https://github.com/tario/getsource/issues/6
+# require 'shikashi'
 #
 module GxG
   # ############################################################################# Federation Supports
@@ -346,7 +347,8 @@ module GxG
       end
       #
       def refresh_permissions(options=nil)
-        @permissions = ::Shikashi::Privileges.new
+        # FIXME: waiting on this bug: https://github.com/tario/getsource/issues/6
+        # @permissions = ::Shikashi::Privileges.new
         @vocabulary.each_pair do |the_vocabulary, classlist|
           classlist.each do |the_class|
             blocklist = the_class[:blocklist]
@@ -393,7 +395,8 @@ module GxG
         #
         @vocabulary = ::GxG::Agents::agent_vocabularies(@vocabularies)
         # Process Configuration
-        @sandbox =  ::Shikashi::Sandbox.new
+        # FIXME: waiting on this bug: https://github.com/tario/getsource/issues/6
+        # @sandbox =  ::Shikashi::Sandbox.new
         self.refresh_permissions({})
         @busy = false
         self
