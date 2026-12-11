@@ -1,3 +1,4 @@
+require 'shikashi'
 #
 module GxG
   # ############################################################################# Federation Supports
@@ -132,6 +133,297 @@ module GxG
       }
     end
     result
+  end
+  #
+  #
+  module Agents
+    GXG_AGENTS = {:vocabularies => {}}
+    GXG_AGENTS_SAFETY = ::Mutex.new
+    def self.agent_vocabularies(the_references=nil)
+      result = {}
+      # Validate Inputs
+      valid_references = []
+      if the_references
+        if the_references.is_any?(::String, ::Symbol, ::Array, ::GxG::Database::DetachedArray, ::GxG::Database::PersistedArray)
+          if the_references.is_any?(::String, ::Symbol)
+            if the_references.to_s.size > 256 || the_references.to_s.size == 0
+              if the_references.to_s.size == 0
+                raise Exception.new("If you specify a reference or references you MUST pass that as a non-empty ::String or ::Symbol")
+              else
+                raise Exception.new("If you specify a reference or references you MUST pass that as a ::String, ::Symbol no larger than 256 characters. What you passed was #{the_references.size.inspect} characters long. (All titles and names have this limit)")
+              end
+            else
+              valid_references << (the_references.to_s.to_sym)
+            end
+          else
+            if the_references.is_any?( ::Array, ::GxG::Database::DetachedArray, ::GxG::Database::PersistedArray)
+              the_references.each do |the_reference|
+                # Validate Input
+                 if the_reference.is_any?(::String, ::Symbol)
+                    if the_reference.to_s.size > 256 || the_reference.to_s.size == 0
+                      if the_reference.to_s.size == 0
+                        raise Exception.new("If you specify a reference or references you MUST pass that as a non-empty ::String or ::Symbol")
+                      else
+                        raise Exception.new("If you specify a reference or references you MUST pass that as a ::String, ::Symbol no larger than 256 characters. What you passed was #{the_reference.size.inspect} characters long. (All titles and names have this limit)")
+                      end
+                    else
+                      valid_references << (the_reference.to_s.to_sym)
+                    end
+                 else
+                  # TODO: Make a decision at some point whether or not to simply ignore irrelevant data in the source collection
+                  # raise Exception.new("If you specify a reference or references you MUST pass that as a ::String or ::Symbol. Not a #{the_reference.class.inspect}")
+                 end
+              end
+            end
+          end
+        else
+          raise Exception.new("If you specify a reference or references you MUST pass that as a ::String, ::Symbol, ::Array, ::GxG::Database::DetachedArray, or ::GxG::Database::PersistedArray. Not a #{the_reference.class.inspect}")
+        end
+      end
+      #
+      if valid_references.size > 0
+        GXG_AGENTS_SAFETY.synchronize {
+          valid_references.each do |the_reference|
+            the_classes = GXG_AGENTS[:vocabularies][(the_reference)]
+            unless the_classes.is_any?(::Array, ::GxG::Database::DetachedArray, ::GxG::Database::PersistedArray)
+              raise Exception.new("The vocabulary reference was not found. Load the vocabulary into memory and try again. The failed reference: #{the_reference.inspect}")
+            end
+            result[(the_reference.to_s.to_sym)] = []
+            the_classes.each do |the_class|
+              the_record = {:class => the_class[:class].clone, :blocklist => []}
+               the_class[:blocklist].each do |method_name|
+                the_record[:blocklist] << method_name.clone.to_s
+               end
+              result[(the_reference.to_s.to_sym)] << the_record
+            end
+          end
+          #
+        }
+      else
+        GXG_AGENTS_SAFETY.synchronize {
+          GXG_AGENTS[:vocabularies].each_pair do |title, class_list|
+            result[(title.to_s.to_sym)] = []
+            class_list.each do |the_class|
+              the_methods = []
+              the_class[:blocklist].each do |the_method|
+                the_methods << the_method.clone.to_s
+              end
+              result[(title.to_s.to_sym)] << {:class => the_class[:class].clone.to_s, :blocklist => the_methods}
+            end
+          end
+        }
+      end
+      #
+      result
+    end
+    #
+    def self.set_vocabulary(title=nil, the_class=nil, blacklist=[])
+      result = false
+      # Validate Inputs
+      unless title.to_s.size > 0
+        raise Exception.new("You MUST supply a title String or Symbol for the vocabulary")
+      end
+      if title.to_s.size > 256
+        raise Exception.new("Title is restricted to 256 characters.")
+      end
+      title = title.to_s.to_sym
+      if the_class.is_any?(::String, ::Symbol, Class)
+        the_class = the_class.to_s
+      else
+        raise Exception.new("You MUST supply the class as a String, Symbol or class reference.")
+      end
+      if blocklist.is_any(::Array, GxG::Database::DetachedArray, GxG::Database::PersistedArray)
+        new_list = []
+        blocklist.each do |method_name|
+          new_list << method_name.to_s
+        end
+        blocklist = new_list
+      else
+        raise Exception.new("You MUST supply the method blocklist as a Array, GxG::Database::DetachedArray, or GxG::Database::PersistedArray")
+      end
+      #
+      GXG_AGENTS_SAFETY.synchronize {
+        classes = GXG_AGENTS[:vocabularies][(title.to_s.to_sym)]
+        unless classes
+          GXG_AGENTS[:vocabularies][(title.to_s.to_sym)] = []
+          classes = GXG_AGENTS[:vocabularies][(title.to_s.to_sym)]
+        end
+        class_index = nil
+        classes.each_with_index do |a_class, the_index|
+          if a_class[:class] == the_class
+            class_index = the_index
+            break
+            #
+          end
+        end
+        #
+        if class_index
+          GXG_AGENTS[:vocabularies][(title.to_s.to_sym)][(class_index)]
+          result = true
+        else
+          GXG_AGENTS[:vocabularies][(title.to_s.to_sym)] << {:class => the_class.to_s, :blocklist => blocklist}
+          result = true
+        end
+      }
+      #
+      #
+      result
+    end
+    #
+    def self.destroy_vocabulary(title=nil, the_class=nil)
+      result = false
+      # Validate Inputs
+      unless title.to_s.size > 0
+        raise Exception.new("You MUST supply a title String or Symbol for the vocabulary")
+      end
+      if title.to_s.size > 256
+        raise Exception.new("Title is restricted to 256 characters.")
+      end
+      title = title.to_s.to_sym
+      if the_class
+        if the_class.is_any?(::String, ::Symbol, Class)
+          the_class = the_class.to_s
+          GXG_AGENTS_SAFETY.synchronize {
+            classes = GXG_AGENTS[:vocabularies][(title.to_s.to_sym)]
+            unless classes
+              classes = []
+            end
+            class_index = nil
+            classes.each_with_index do |a_class, the_index|
+              if a_class[:class] == the_class
+                class_index = the_index
+                break
+              end
+          end
+          if class_index
+            tempvar = GXG_AGENTS[:vocabularies][(title.to_s.to_sym)].delete_at(class_index)
+          end
+          result = true 
+          }
+        else
+          raise Exception.new("You MUST supply the class as a String, Symbol or class reference.")
+        end
+      else
+        GXG_AGENTS_SAFETY.synchronize {
+          tempvar = GXG_AGENTS[:vocabularies].delete(title.to_s.to_sym)
+          result = true 
+        }
+      end
+      #
+      result
+    end
+    # Default Container Vocabulary --> bootstrap as default
+    ::GxG::Agents::set_vocabulary(:bootstrap,::String, [])
+    # ### Containers and Agents
+    class Container
+      def self.new_configuration(options={})
+        result = {}
+        #
+        result[:credential] =  :"00000000-0000-4000-0000-000000000000"
+        result[:vocabularies] = [:bootstrap]
+        # Process options
+        # ???
+        #
+        result
+      end
+      #
+      def container_vocabulary(options=nil)
+        result = []
+        @vocabulary.each_pair do |the_vocabulary, classlist|
+          classlist.each do |the_class|
+            blocklist = the_class[:blocklist]
+            the_class = eval(the_class.to_s)
+            the_methods = []
+            the_class.public_methods.each do |the_method|
+              unless blocklist.include?(the_method.to_s)
+                the_methods << the_method
+              end
+            end
+            result << {:class => the_class, :methods => the_methods}
+          end
+        end
+        result
+      end
+      #
+      def refresh_permissions(options=nil)
+        @permissions = ::Shikashi::Privileges.new
+        @vocabulary.each_pair do |the_vocabulary, classlist|
+          classlist.each do |the_class|
+            blocklist = the_class[:blocklist]
+            the_class = eval(the_class.to_s)
+            the_class.public_methods.each do |the_method|
+              unless blocklist.include?(the_method.to_s)
+                @permissions.instances_of(the_class).allow(the_method)
+              end
+            end
+          end
+        end
+        # Publish Containter Toolbox Method
+        @permissions.object(self).allow(:container_vocabulary)
+        true
+      end
+      #
+      def initialize(the_configuration=nil)
+        @vocabularies = []
+        if the_configuration.is_any?(::Hash, ::GxG::Database::DetachedHash, ::GxG::Database::PersistedHash)
+          # Validate Configuration
+          unless ::GxG::valid_uuid?(the_configuration[:credential].to_s.to_sym)
+            raise Exception.new("You MUST supply a valid UUID as a :credential")
+          end
+          unless the_configuration[:vocabularies].is_any?(::String, ::Symbol, ::Array, ::GxG::Database::DetachedArray, ::GxG::Database::PersistedArray)
+            raise Exception.new("You MUST supply :vocabularies as a ::String, ::Symbol, ::Array, ::GxG::Database::DetachedArray, or ::GxG::Database::PersistedArray")
+          end
+          if the_configuration[:vocabularies].is_any?(::Array, ::GxG::Database::DetachedArray, ::GxG::Database::PersistedArray)
+            unless the_configuration[:vocabularies].size > 0
+              raise Exception.new("You MUST supply at least one vocabulary reference or you won't be able to run anything.")
+            end
+            @configuration = the_configuration
+            @configuration[:vocabularies].each do |the_vocabulary|
+              @vocabularies << the_vocabulary.clone.to_s.to_sym
+            end
+          else 
+            @vocabularies << the_configuration[:vocabularies].clone.to_s.to_sym
+          end
+        else
+          @configuration = ::GxG::Agents::new_configuration({})
+          @configuration[:vocabularies].each do |the_vocabulary|
+            @vocabularies << the_vocabulary.clone.to_s.to_sym
+          end
+        end
+        #
+        @vocabulary = ::GxG::Agents::agent_vocabularies(@vocabularies)
+        # Process Configuration
+        @sandbox =  ::Shikashi::Sandbox.new
+        self.refresh_permissions({})
+        @busy = false
+        self
+      end
+      #
+    end
+    #
+    def run(the_script=nil, options={})
+      result = nil
+      if the_script.is_any?(::String, ::GxG::Database::DetachedHash, ::GxG::Database::PersistedHash)
+        unless @busy == true
+          @busy = true
+          if the_script.is_a?(::String)
+            if the_script.base64?
+              the_script = the_script.decode64
+            end
+          else
+            # TODO: support detached and persisted script records.
+            # :ufs => "org.gxg.gui.script" ?
+          end
+          result = @sandbox.run(@permissions, the_script)
+          @busy = false
+        end
+      else
+        raise Exception.new("You MUST supply a script as a ::String, ::GxG::Database::DetachedHash, or ::GxG::Database::PersistedHash")
+      end
+      result
+    end
+    # end Container
+    #
   end
   #
   module Messages
