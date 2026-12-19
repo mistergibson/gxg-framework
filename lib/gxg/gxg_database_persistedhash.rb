@@ -143,14 +143,14 @@ module GxG
                      when :element_boolean, :element_integer, :element_float, :element_text
                          entry[:target][(the_key)] = entry[:record][:content][(the_key)][:content]
                       when :element_bigdecimal
-                          entry[:target][(the_key)] = ::BigDecimal.new(entry[:record][:content][(the_key)][:content].to_s)
+                          entry[:target][(the_key)] = BigDecimal(entry[:record][:content][(the_key)][:content].to_s)
                       when :element_datetime
                         entry[:target][(the_key)] = ::Chronic::parse(entry[:record][:content][(the_key)][:content].to_s)
                       when :element_binary
                         entry[:target][(the_key)] = ::GxG::ByteArray.new(entry[:record][:content][(the_key)][:content].to_s.decode64)
                      end
                  end
-                entry[:target].version = ::BigDecimal.new(entry[:record][:version].to_s)
+                entry[:target].version = BigDecimal(entry[:record][:version].to_s)
                 entry[:target].format = entry[:record][:format].to_s.to_sym
             when :element_array
                 entry[:target].uuid = entry[:record][:uuid].to_s.to_sym
@@ -170,14 +170,14 @@ module GxG
                       when :element_boolean, :element_integer, :element_float, :element_text
                          entry[:target][(indexer)] = entry[:record][:content][(indexer)][:content]
                       when :element_bigdecimal
-                          entry[:target][(indexer)] = ::BigDecimal.new(entry[:record][:content][(indexer)][:content].to_s)
+                          entry[:target][(indexer)] = BigDecimal(entry[:record][:content][(indexer)][:content].to_s)
                       when :element_datetime
                         entry[:target][(indexer)] = ::Chronic::parse(entry[:record][:content][(indexer)][:content].to_s)
                       when :element_binary
                         entry[:target][(indexer)] = ::GxG::ByteArray.new(entry[:record][:content][(indexer)][:content].to_s.decode64)
                       end
                  end
-                entry[:target].version = ::BigDecimal.new(entry[:record][:version].to_s)
+                entry[:target].version = BigDecimal(entry[:record][:version].to_s)
                 entry[:target].constraint = entry[:record][:constraint].to_s.to_sym
             end
         end
@@ -271,7 +271,7 @@ module GxG
         @active = true
         @uuid = nil
         @title = nil
-        @version = ::BigDecimal.new("0.0")
+        @version = BigDecimal("0.0")
         @format = nil
         @parent = nil
         @property_links = {}
@@ -380,12 +380,12 @@ module GxG
                   :parent_uuid => @uuid.to_s,
                   :property => key.to_s,
                   :ordinal => 0,
-                  :version => ::BigDecimal.new("0.0"),
+                  :version => BigDecimal("0.0"),
                   :element => "element_boolean",
                   :element_boolean => -1,
                   :element_integer => 0,
                   :element_float => 0.0,
-                  :element_bigdecimal => ::BigDecimal.new("0.0"),
+                  :element_bigdecimal => BigDecimal("0.0"),
                   :element_datetime => ::Time.now,
                   :time_offset => 0.0,
                   :time_prior => 0.0,
@@ -451,7 +451,7 @@ module GxG
                     new_value[:record][:element_float] = value
                     new_value[:content] = value
                   when "element_bigdecimal"
-                    new_value[:record][:element_bigdecimal] = ::BigDecimal.new(value.to_s)
+                    new_value[:record][:element_bigdecimal] = BigDecimal(value.to_s)
                     new_value[:content] = new_value[:record][:element_bigdecimal]
                   when "element_datetime"
                     new_value[:record][:element_datetime] = value
@@ -510,7 +510,7 @@ module GxG
                 if new_value[:content].is_any?(::GxG::Database::DetachedHash, ::GxG::Database::DetachedArray)
                   new_value[:record][:version] = new_value[:content].version()
                 else
-                  new_value[:record][:version] = ::BigDecimal.new("0.0")
+                  new_value[:record][:version] = BigDecimal("0.0")
                 end
                 new_value[:record][:ordinal] = @property_links.keys.size
                 new_value[:loaded] = true
@@ -692,7 +692,7 @@ module GxG
               data = the_value
             end
             #
-            export_db << {:parent => the_container, :parent_selector => the_selector.clone, :object => the_value, :record => {:type => data_type, :version => (the_container.version(the_selector) || ::BigDecimal.new("0.0")).to_s("F"), :content => data}}
+            export_db << {:parent => the_container, :parent_selector => the_selector.clone, :object => the_value, :record => {:type => data_type, :version => (the_container.version(the_selector) || BigDecimal("0.0")).to_s("F"), :content => data}}
           end
         end
         # Collect children export content:
@@ -1275,7 +1275,7 @@ module GxG
                     new_links[(the_key)][:content] = new_links[(the_key)][:record][:element_float]
                     new_links[(the_key)][:loaded] = true
                   when "element_bigdecimal"
-                    new_links[(the_key)][:content] = ::BigDecimal.new(new_links[(the_key)][:record][:element_bigdecimal].to_s)
+                    new_links[(the_key)][:content] = BigDecimal(new_links[(the_key)][:record][:element_bigdecimal].to_s)
                     new_links[(the_key)][:loaded] = true
                   when "element_datetime"
                     new_links[(the_key)][:content] = new_links[(the_key)][:record][:element_datetime]
@@ -1760,7 +1760,7 @@ module GxG
       #
       def version=(the_version=nil)
         if the_version.is_a?(::Numeric)
-          @version = ::BigDecimal.new(the_version.to_s)
+          @version = BigDecimal(the_version.to_s)
         end
       end
       #
@@ -1873,7 +1873,7 @@ module GxG
                   end
                 end
                 # creat blank hash record
-                new_dbid = settings[:database].connector()[:element_hash].insert({:uuid => (the_uuid), :title => (the_title), :format => (@format.to_s), :version => (options[:with_version] || BigDecimal.new("0.0"))})
+                new_dbid = settings[:database].connector()[:element_hash].insert({:uuid => (the_uuid), :title => (the_title), :format => (@format.to_s), :version => (options[:with_version] || BigDecimal("0.0"))})
                 #
                 @db_address = {:database => (settings[:database]), :table => :element_hash, :dbid => (new_dbid)}
                 if @parent
@@ -2165,12 +2165,12 @@ module GxG
                   :parent_uuid => @uuid.to_s,
                   :property => key.to_s,
                   :ordinal => 0,
-                  :version => ::BigDecimal.new("0.0"),
+                  :version => BigDecimal("0.0"),
                   :element => "element_boolean",
                   :element_boolean => -1,
                   :element_integer => 0,
                   :element_float => 0.0,
-                  :element_bigdecimal => ::BigDecimal.new("0.0"),
+                  :element_bigdecimal => BigDecimal("0.0"),
                   :element_datetime => ::DateTime.now,
                   :time_offset => 0.0,
                   :time_prior => 0.0,
@@ -2237,7 +2237,7 @@ module GxG
                     new_value[:record][:element_float] = value
                     new_value[:content] = value
                   when "element_bigdecimal"
-                    new_value[:record][:element_bigdecimal] = ::BigDecimal.new(value.to_s)
+                    new_value[:record][:element_bigdecimal] = BigDecimal(value.to_s)
                     new_value[:content] = new_value[:record][:element_bigdecimal]
                   when "element_datetime"
                     new_value[:record][:element_datetime] = value
@@ -2339,7 +2339,7 @@ module GxG
                 if new_value[:content].is_any?(::GxG::Database::PersistedHash, ::GxG::Database::PersistedArray)
                   new_value[:record][:version] = new_value[:content].version()
                 else
-                  new_value[:record][:version] = ::BigDecimal.new("0.0")
+                  new_value[:record][:version] = BigDecimal("0.0")
                 end
                 new_value[:record][:ordinal] = @property_links.keys.size
                 new_value[:loaded] = true
@@ -2597,9 +2597,9 @@ module GxG
           exclude_file_segments = (options[:exclude_file_segments] || false)
           if options[:clone] == true
             # Review : why are cloned objects unformatted? sync issues??
-            result = {:type => :element_hash, :uuid => GxG::uuid_generate.to_s.to_sym, :title => @title.clone, :version => ::BigDecimal.new(@version.to_s).to_s("F"), :content => {}}
+            result = {:type => :element_hash, :uuid => GxG::uuid_generate.to_s.to_sym, :title => @title.clone, :version => BigDecimal(@version.to_s).to_s("F"), :content => {}}
           else
-            result = {:type => :element_hash, :uuid => @uuid.clone, :title => @title.clone, :version => ::BigDecimal.new(@version.to_s).to_s("F"), :format => @format.clone, :content => {}}
+            result = {:type => :element_hash, :uuid => @uuid.clone, :title => @title.clone, :version => BigDecimal(@version.to_s).to_s("F"), :format => @format.clone, :content => {}}
           end
           export_db = [{:parent => nil, :parent_selector => nil, :object => self, :record => result}]
           children_of = Proc.new do |the_parent=nil|
@@ -2620,9 +2620,9 @@ module GxG
                 the_uuid = the_value.uuid().clone
               end
               if (exclude_file_segments == true) && (the_selector == :file_segments || the_selector == :segments || the_selector == :portions)
-                export_db << {:parent => the_container, :parent_selector => the_selector.clone, :object => {}, :record => {:type => :element_hash, :uuid => the_uuid, :title => the_value.title().clone, :version => ::BigDecimal.new(the_value.version().to_s).to_s("F"), :format => the_value.format().clone, :content => {}}}
+                export_db << {:parent => the_container, :parent_selector => the_selector.clone, :object => {}, :record => {:type => :element_hash, :uuid => the_uuid, :title => the_value.title().clone, :version => BigDecimal(the_value.version().to_s).to_s("F"), :format => the_value.format().clone, :content => {}}}
               else
-                export_db << {:parent => the_container, :parent_selector => the_selector.clone, :object => the_value, :record => {:type => :element_hash, :uuid => the_uuid, :title => the_value.title().clone, :version => ::BigDecimal.new(the_value.version().to_s).to_s("F"), :format => the_value.format().clone, :content => {}}}
+                export_db << {:parent => the_container, :parent_selector => the_selector.clone, :object => the_value, :record => {:type => :element_hash, :uuid => the_uuid, :title => the_value.title().clone, :version => BigDecimal(the_value.version().to_s).to_s("F"), :format => the_value.format().clone, :content => {}}}
               end
             end
             if the_value.is_a?(::GxG::Database::PersistedArray)
@@ -2632,9 +2632,9 @@ module GxG
                 the_uuid = the_value.uuid().clone
               end
               if (exclude_file_segments == true) && (the_selector == :file_segments || the_selector == :segments || the_selector == :portions)
-                export_db << {:parent => the_container, :parent_selector => the_selector.clone, :object => [], :record => {:type => :element_array, :uuid => the_uuid, :title => the_value.title().clone, :version => ::BigDecimal.new(the_value.version().to_s).to_s("F"), :constraint => the_value.constraint().clone, :content => []}}
+                export_db << {:parent => the_container, :parent_selector => the_selector.clone, :object => [], :record => {:type => :element_array, :uuid => the_uuid, :title => the_value.title().clone, :version => BigDecimal(the_value.version().to_s).to_s("F"), :constraint => the_value.constraint().clone, :content => []}}
               else
-                export_db << {:parent => the_container, :parent_selector => the_selector.clone, :object => the_value, :record => {:type => :element_array, :uuid => the_uuid, :title => the_value.title().clone, :version => ::BigDecimal.new(the_value.version().to_s).to_s("F"), :constraint => the_value.constraint().clone, :content => []}}
+                export_db << {:parent => the_container, :parent_selector => the_selector.clone, :object => the_value, :record => {:type => :element_array, :uuid => the_uuid, :title => the_value.title().clone, :version => BigDecimal(the_value.version().to_s).to_s("F"), :constraint => the_value.constraint().clone, :content => []}}
               end
             end
             if the_value.is_any?(::GxG::Database::Database::valid_field_classes())
@@ -2651,7 +2651,7 @@ module GxG
               else
                 data = the_value
               end              
-              export_db << {:parent => the_container, :parent_selector => the_selector.clone, :object => the_value, :record => {:type => data_type, :version => (::BigDecimal.new(the_container.element_version(the_selector).to_s) || ::BigDecimal.new("0.0")).to_s("F"), :content => data}}
+              export_db << {:parent => the_container, :parent_selector => the_selector.clone, :object => the_value, :record => {:type => data_type, :version => (BigDecimal(the_container.element_version(the_selector).to_s) || BigDecimal("0.0")).to_s("F"), :content => data}}
             end
           end
           # Collect children export content:

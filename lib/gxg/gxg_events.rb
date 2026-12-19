@@ -2,6 +2,19 @@
 # require 'shikashi'
 #
 module GxG
+  # Satisfy Constant References
+  module Database
+    class Database
+    end
+    class DetachedArray
+    end
+    class DetachedHash
+    end
+    class PersistedArray
+    end
+    class PersistedHash
+    end
+  end
   # ############################################################################# Federation Supports
   GXG_FEDERATION = {:title => "Untitled", :uuid => nil, :access_url => nil, :status => :maintenance, :servers => {}, :connections => {}}
   GXG_FEDERATION_SAFETY = Mutex.new
@@ -220,54 +233,55 @@ module GxG
     #
     def self.set_vocabulary(title=nil, the_class=nil, blacklist=[])
       result = false
-      # Validate Inputs
-      unless title.to_s.size > 0
-        raise Exception.new("You MUST supply a title String or Symbol for the vocabulary")
-      end
-      if title.to_s.size > 256
-        raise Exception.new("Title is restricted to 256 characters.")
-      end
-      title = title.to_s.to_sym
-      if the_class.is_any?(::String, ::Symbol, Class)
-        the_class = the_class.to_s
-      else
-        raise Exception.new("You MUST supply the class as a String, Symbol or class reference.")
-      end
-      if blocklist.is_any(::Array, GxG::Database::DetachedArray, GxG::Database::PersistedArray)
-        new_list = []
-        blocklist.each do |method_name|
-          new_list << method_name.to_s
-        end
-        blocklist = new_list
-      else
-        raise Exception.new("You MUST supply the method blocklist as a Array, GxG::Database::DetachedArray, or GxG::Database::PersistedArray")
-      end
-      #
-      GXG_AGENTS_SAFETY.synchronize {
-        classes = GXG_AGENTS[:vocabularies][(title.to_s.to_sym)]
-        unless classes
-          GXG_AGENTS[:vocabularies][(title.to_s.to_sym)] = []
-          classes = GXG_AGENTS[:vocabularies][(title.to_s.to_sym)]
-        end
-        class_index = nil
-        classes.each_with_index do |a_class, the_index|
-          if a_class[:class] == the_class
-            class_index = the_index
-            break
-            #
-          end
-        end
-        #
-        if class_index
-          GXG_AGENTS[:vocabularies][(title.to_s.to_sym)][(class_index)]
-          result = true
-        else
-          GXG_AGENTS[:vocabularies][(title.to_s.to_sym)] << {:class => the_class.to_s, :blocklist => blocklist}
-          result = true
-        end
-      }
-      #
-      #
+      # FIXME: /opt/jruby-10.1.3.1/lib/ruby/gems/shared/gems/gxg-framework-0.0.80/lib/gxg/gxg_events.rb:252:in 'set_vocabulary': undefined local variable or method 'blocklist' for module GxG::Agents (NameError)
+      # # Validate Inputs
+      # unless title.to_s.size > 0
+      #   raise Exception.new("You MUST supply a title String or Symbol for the vocabulary")
+      # end
+      # if title.to_s.size > 256
+      #   raise Exception.new("Title is restricted to 256 characters.")
+      # end
+      # title = title.to_s.to_sym
+      # if the_class.is_any?(::String, ::Symbol, Class)
+      #   the_class = the_class.to_s
+      # else
+      #   raise Exception.new("You MUST supply the class as a String, Symbol or class reference.")
+      # end
+      # if blacklist.is_any?(::Array, GxG::Database::DetachedArray, GxG::Database::PersistedArray)
+      #   new_list = []
+      #   blacklist.each do |method_name|
+      #     new_list << method_name.to_s
+      #   end
+      #   blacklist = new_list
+      # else
+      #   raise Exception.new("You MUST supply the method blocklist as a Array, GxG::Database::DetachedArray, or GxG::Database::PersistedArray")
+      # end
+      # #
+      # GXG_AGENTS_SAFETY.synchronize {
+      #   classes = GXG_AGENTS[:vocabularies][(title.to_s.to_sym)]
+      #   unless classes
+      #     GXG_AGENTS[:vocabularies][(title.to_s.to_sym)] = []
+      #     classes = GXG_AGENTS[:vocabularies][(title.to_s.to_sym)]
+      #   end
+      #   class_index = nil
+      #   classes.each_with_index do |a_class, the_index|
+      #     if a_class[:class] == the_class
+      #       class_index = the_index
+      #       break
+      #       #
+      #     end
+      #   end
+      #   #
+      #   if class_index
+      #     GXG_AGENTS[:vocabularies][(title.to_s.to_sym)][(class_index)] = {:class => the_class.to_s, :blocklist => blocklist}
+      #     result = true
+      #   else
+      #     GXG_AGENTS[:vocabularies][(title.to_s.to_sym)] << {:class => the_class.to_s, :blocklist => blocklist}
+      #     result = true
+      #   end
+      # }
+      # #
+      # #
       result
     end
     #
@@ -313,8 +327,6 @@ module GxG
       #
       result
     end
-    # Default Container Vocabulary --> bootstrap as default
-    ::GxG::Agents::set_vocabulary(:bootstrap,::String, [])
     # ### Containers and Agents
     class Container
       def self.new_configuration(options={})
@@ -333,7 +345,7 @@ module GxG
         @vocabulary.each_pair do |the_vocabulary, classlist|
           classlist.each do |the_class|
             blocklist = the_class[:blocklist]
-            the_class = eval(the_class.to_s)
+            the_class = eval(the_class[:class].to_s)
             the_methods = []
             the_class.public_methods.each do |the_method|
               unless blocklist.include?(the_method.to_s)
@@ -1450,3 +1462,5 @@ class Object
     end
   end
 end
+# Default Container Vocabulary --> bootstrap as default
+::GxG::Agents::set_vocabulary(:bootstrap,::String, [])

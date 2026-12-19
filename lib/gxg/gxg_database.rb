@@ -272,7 +272,7 @@ module GxG
                       # Review do ::Hash.gxg_import on format content
                       format_record = import_manifest[:formats][(the_key)]
                       if format_record[:version].is_a?(::String)
-                        format_record[:version] = BigDecimal.new(format_record[:version])
+                        format_record[:version] = BigDecimal(format_record[:version])
                       end
                       format_record[:content] = ::Hash.gxg_import(format_record[:content])
                       GxG::DB[:formats][(the_key)] = format_record
@@ -496,7 +496,7 @@ module GxG
           :element_text => {
             :dbid => {:type => :integer, :options => {:unique => true, :primary_key => true, :auto_increment => true}, :bytes => ([ -1 ].pack('l!').length)},
             :uuid => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
-            :version => {:type => :numeric, :options => {:default => ::BigDecimal.new("0.0")}, :bytes => 256},
+            :version => {:type => :numeric, :options => {:default => BigDecimal("0.0")}, :bytes => 256},
             :length => {:type => :integer, :options => {:default => 0}, :bytes => ([ -1 ].pack('l!').length)}
             },
           :text_page => {
@@ -509,7 +509,7 @@ module GxG
           :element_binary => {
             :dbid => {:type => :integer, :options => {:unique => true, :primary_key => true, :auto_increment => true}, :bytes => ([ -1 ].pack('l!').length)},
             :uuid => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
-            :version => {:type => :numeric, :options => {:default => ::BigDecimal.new("0.0")}, :bytes => 256},
+            :version => {:type => :numeric, :options => {:default => BigDecimal("0.0")}, :bytes => 256},
             :format => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
             :length => {:type => :integer, :options => {:default => 0}, :bytes => ([ -1 ].pack('l!').length)}
             },
@@ -525,18 +525,18 @@ module GxG
             :uuid => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
             :constraint => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
             :title => {:type => :varchar, :options => {:size => 259, :null => false, :default => "Untitled"}, :bytes => 259},
-            :version => {:type => :numeric, :options => {:default => ::BigDecimal.new("0.0")}, :bytes => 256}
+            :version => {:type => :numeric, :options => {:default => BigDecimal("0.0")}, :bytes => 256}
             },
           :array_elements => {
             :dbid => {:type => :integer, :options => {:unique => true, :primary_key => true, :auto_increment => true}, :bytes => ([ -1 ].pack('l!').length)},
             :parent_uuid => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
             :ordinal => {:type => :integer, :options => {:default => 0}, :bytes => ([ -1 ].pack('l!').length)},
-            :version => {:type => :numeric, :options => {:default => ::BigDecimal.new("0.0")}, :bytes => 256},
+            :version => {:type => :numeric, :options => {:default => BigDecimal("0.0")}, :bytes => 256},
             :element => {:type => :varchar, :options => {:size => 259, :default => "element_boolean", :null => false}, :bytes => 259},
             :element_boolean => {:type => :integer, :options => {:size => 1, :default => -1}, :bytes => ([ -1 ].pack('l!').length)},
             :element_integer => {:type => :integer, :options => {}, :bytes => ([ -1 ].pack('l!').length)},
             :element_float => {:type => :float, :options => {:default => 0.0}, :bytes => ([ 0.1 ].pack('d').length)},
-            :element_bigdecimal => {:type => :numeric, :options => {:default => ::BigDecimal.new("0.0")}, :bytes => 256},
+            :element_bigdecimal => {:type => :numeric, :options => {:default => BigDecimal("0.0")}, :bytes => 256},
             :element_datetime => {:type => :datetime, :options => {}, :bytes => 16},
             :time_offset => {:type => :float, :options => {:default => 0.0}, :bytes => ([ 0.1 ].pack('d').length)},
             :time_prior => {:type => :float, :options => {:default => 0.0}, :bytes => ([ 0.1 ].pack('d').length)},
@@ -553,19 +553,19 @@ module GxG
             :uuid => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
             :format => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
             :title => {:type => :varchar, :options => {:size => 259, :null => false, :default => "Untitled"}, :bytes => 259},
-            :version => {:type => :numeric, :options => {:default => ::BigDecimal.new("0.0")}, :bytes => 256}
+            :version => {:type => :numeric, :options => {:default => BigDecimal("0.0")}, :bytes => 256}
             },
           :hash_properties => {
             :dbid => {:type => :integer, :options => {:unique => true, :primary_key => true, :auto_increment => true}, :bytes => ([ -1 ].pack('l!').length)},
             :parent_uuid => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
             :property => {:type => :varchar, :options => {:size => 259, :default => "", :null => false}, :bytes => 259},
             :ordinal => {:type => :integer, :options => {:default => 0}, :bytes => ([ -1 ].pack('l!').length)},
-            :version => {:type => :numeric, :options => {:default => ::BigDecimal.new("0.0")}, :bytes => 256},
+            :version => {:type => :numeric, :options => {:default => BigDecimal("0.0")}, :bytes => 256},
             :element => {:type => :varchar, :options => {:size => 259, :default => "element_boolean", :null => false}, :bytes => 259},
             :element_boolean => {:type => :integer, :options => {:size => 1, :default => -1}, :bytes => ([ -1 ].pack('l!').length)},
             :element_integer => {:type => :integer, :options => {}, :bytes => ([ -1 ].pack('l!').length)},
             :element_float => {:type => :float, :options => {:default => 0.0}, :bytes => ([ 0.1 ].pack('d').length)},
-            :element_bigdecimal => {:type => :numeric, :options => {:default => ::BigDecimal.new("0.0")}, :bytes => 256},
+            :element_bigdecimal => {:type => :numeric, :options => {:default => BigDecimal("0.0")}, :bytes => 256},
             :element_datetime => {:type => :datetime, :options => {}, :bytes => 16},
             :time_offset => {:type => :float, :options => {:default => 0.0}, :bytes => ([ 0.1 ].pack('d').length)},
             :time_prior => {:type => :float, :options => {:default => 0.0}, :bytes => ([ 0.1 ].pack('d').length)},
@@ -595,7 +595,7 @@ module GxG
             :uuid => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
             :user_id => {:type => :varchar, :options => {:size => 259, :null => false, :default => ""}, :bytes => 259},
             :password_hash => {:type => :varchar, :options => {:size => 259, :null => false, :default => ""}, :bytes => 259},
-            :version => {:type => :numeric, :options => {:default => ::BigDecimal.new("0.0")}, :bytes => 256}
+            :version => {:type => :numeric, :options => {:default => BigDecimal("0.0")}, :bytes => 256}
           },
           :tokens => {
             :dbid => {:type => :integer, :options => {:unique => true, :primary_key => true, :auto_increment => true}, :bytes => ([ -1 ].pack('l!').length)},
@@ -608,13 +608,13 @@ module GxG
             :uuid => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
             :seo => {:type => :varchar, :options => {:size => 259, :default => "", :null => false}, :bytes => 259},
             :title => {:type => :varchar, :options => {:size => 259, :default => "", :null => false}, :bytes => 259},
-            :version => {:type => :numeric, :options => {:default => ::BigDecimal.new("0.0")}, :bytes => 256}
+            :version => {:type => :numeric, :options => {:default => BigDecimal("0.0")}, :bytes => 256}
           },
           :user_roles => {
             :dbid => {:type => :integer, :options => {:unique => true, :primary_key => true, :auto_increment => true}, :bytes => ([ -1 ].pack('l!').length)},
             :user_uuid => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
             :role_uuid => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
-            :version => {:type => :numeric, :options => {:default => ::BigDecimal.new("0.0")}, :bytes => 256}
+            :version => {:type => :numeric, :options => {:default => BigDecimal("0.0")}, :bytes => 256}
           },
           :permissions => {
             :dbid => {:type => :integer, :options => {:unique => true, :primary_key => true, :auto_increment => true}, :bytes => ([ -1 ].pack('l!').length)},
@@ -628,7 +628,7 @@ module GxG
             :read => {:type => :integer, :options => {:default => 0}, :bytes => ([ -1 ].pack('l!').length)},
             :element_table => {:type => :varchar, :options => {:size => 259, :default => "", :null => false}, :bytes => 259},
             :elementid => {:type => :integer, :options => {:default => 0}, :bytes => ([ -1 ].pack('l!').length)},
-            :version => {:type => :numeric, :options => {:default => ::BigDecimal.new("0.0")}, :bytes => 256}
+            :version => {:type => :numeric, :options => {:default => BigDecimal("0.0")}, :bytes => 256}
           },
           :file_permissions => {
             :dbid => {:type => :integer, :options => {:unique => true, :primary_key => true, :auto_increment => true}, :bytes => ([ -1 ].pack('l!').length)},
@@ -641,7 +641,7 @@ module GxG
             :create => {:type => :integer, :options => {:default => 0}, :bytes => ([ -1 ].pack('l!').length)},
             :write => {:type => :integer, :options => {:default => 0}, :bytes => ([ -1 ].pack('l!').length)},
             :read => {:type => :integer, :options => {:default => 0}, :bytes => ([ -1 ].pack('l!').length)},
-            :version => {:type => :numeric, :options => {:default => ::BigDecimal.new("0.0")}, :bytes => 256}
+            :version => {:type => :numeric, :options => {:default => BigDecimal("0.0")}, :bytes => 256}
           },
           :formats => {
             :dbid => {:type => :integer, :options => {:unique => true, :primary_key => true, :auto_increment => true}, :bytes => ([ -1 ].pack('l!').length)},
@@ -649,14 +649,14 @@ module GxG
             :type => {:type => :varchar, :options => {:size => 40, :null => false, :default => "structure"}, :bytes => 40},
             :ufs => {:type => :varchar, :options => {:size => 4099, :default => "", :null => false}, :bytes => 4099},
             :title => {:type => :varchar, :options => {:size => 259, :default => "", :null => false}, :bytes => 259},
-            :version => {:type => :numeric, :options => {:default => ::BigDecimal.new("0.0")}, :bytes => 256},
+            :version => {:type => :numeric, :options => {:default => BigDecimal("0.0")}, :bytes => 256},
             :mime_types => {:type => :varchar, :options => {:size => 4099, :default => "", :null => false}, :bytes => 4099}
           },
           :settings => {
             :dbid => {:type => :integer, :options => {:unique => true, :primary_key => true, :auto_increment => true}, :bytes => ([ -1 ].pack('l!').length)},
             :uuid => {:type => :varchar, :options => {:size => 40, :default => "", :null => false}, :bytes => 40},
             :title => {:type => :varchar, :options => {:size => 259, :default => "", :null => false}, :bytes => 259},
-            :version => {:type => :numeric, :options => {:default => ::BigDecimal.new("0.0")}, :bytes => 256}
+            :version => {:type => :numeric, :options => {:default => BigDecimal("0.0")}, :bytes => 256}
           }
         }
       end
@@ -670,7 +670,7 @@ module GxG
         begin
           if @connector.is_a?(::Sequel::Database)
             case @scheme
-            when :sqlite
+            when :sqlite, :sqlite3
               @connector.run("PRAGMA page_size=65536")
               @connector.run("PRAGMA max_page_count=281474976710656")
               @connector.run("PRAGMA encoding='UTF-8'")
@@ -1007,6 +1007,10 @@ module GxG
             if self.open?
               begin
                 if the_user_id.to_s.size <= 256
+                  if the_user_id.to_s.sql?
+                    the_user_id = the_user_id.to_s.encode64
+                  end 
+                  #
                   if the_password.to_s.size > 0
                     record = @connector[:users].select(:uuid, :user_id, :password_hash).where({:user_id => (the_user_id.to_s)}).first
                     if record
@@ -2755,6 +2759,10 @@ module GxG
           unless self.persistable?(old_root)
             raise ArgumentError, "The object you are attempting to persist contains a non-persistable item."
           end
+          #
+          # puts "Got old_root: #{old_root.inspect}"
+          #
+          original_partner = nil
           if old_root.is_a?(::Array)
             original_partner = ::GxG::Database::PersistedArray.new({:database => self, :credential => credential}, options)
             original_partner.get_reservation()
@@ -2769,7 +2777,13 @@ module GxG
           if old_root.is_any?(::GxG::Database::PersistedArray, ::GxG::Database::PersistedHash)
             # TODO: support subsuming already persisted objects.
           end
+          # FIXME: returning nil for empty Array or Hash
+          result = original_partner
+          #
           paring_data = [{:parent => nil, :parent_selector => nil, :object => old_root, :partner => original_partner}]
+          # puts ("Got: #{old_root.inspect}, Partner: #{original_partner.inspect}, Pairing-Data: #{paring_data.inspect}")
+          #
+          # ### Procedures:
           children_of = Proc.new do |the_parent=nil|
             list = []
             paring_data.each do |node|
@@ -2833,7 +2847,13 @@ module GxG
           end
           result = original_partner
         rescue Exception => the_error
+          #
+          # puts "Error: #{the_error.backtrace.inspect}"
+          #
           log_error({:error => the_error, :parameters => {:object => old_root, :credential => credential}})
+          # FIXME
+          # raise the_error
+          #
         end
         result
       end
@@ -2851,6 +2871,9 @@ module GxG
               raise ArgumentError, "You must supply persisting options as a Hash"
             end
             table = ::GxG::Database::Database::element_table_for_instance(the_object)
+            #
+            # puts "Got table: #{table.inspect}"
+            #
             if table == :unspecified
               raise ArgumentError, "You provided an object that cannot be persisted."
             end
@@ -3313,7 +3336,7 @@ module GxG
                 the_filter[:title] = search_options[:title].to_s[0..256]
               end
               if search_options[:version].is_a?(::Numeric)
-                the_filter[:version] = ::BigDecimal.new(search_options[:version].to_s)
+                the_filter[:version] = BigDecimal(search_options[:version].to_s)
               end
               mime_type = search_options[:mime_type].to_s
               if mime_type.size > 0
@@ -3461,7 +3484,7 @@ module GxG
                   new_record[:type] = format_record[:type].to_s
                   new_record[:ufs] = format_record[:ufs].to_s
                   new_record[:title] = format_record[:title].to_s[0..256]
-                  new_record[:version] = ::BigDecimal.new(format_record[:version].to_s)
+                  new_record[:version] = BigDecimal(format_record[:version].to_s)
                   if format_record[:mime_types].is_a?(::Array)
                     the_mimes = format_record[:mime_types].join(",").to_s[0..4096]
                   else
@@ -3618,7 +3641,7 @@ module GxG
                           @connector[:text_page].filter({:dbid => (action[:dbid])}).delete
                         end
                       end
-                      @connector[:formats].filter({:uuid => format_record[:uuid].to_s}).update({:version => (::BigDecimal.new(format_record[:version].to_s) + 0.0001)})
+                      @connector[:formats].filter({:uuid => format_record[:uuid].to_s}).update({:version => (BigDecimal(format_record[:version].to_s) + 0.0001)})
                       #
                     end
                   end
@@ -4187,7 +4210,7 @@ module GxG
               end
               if criteria[:ufs].is_any?(::String, ::Symbol)
                 if criteria[:ufs_version].is_a?(::Numeric)
-                  format_list = self.format_list({:ufs => criteria[:ufs].to_sym, :version => ::BigDecimal.new(criteria[:ufs_version].to_s)})
+                  format_list = self.format_list({:ufs => criteria[:ufs].to_sym, :version => BigDecimal(criteria[:ufs_version].to_s)})
                 else
                   format_list = self.format_list({:ufs => criteria[:ufs].to_sym})
                 end
@@ -4401,7 +4424,7 @@ module GxG
                       when "element_float"
                         element_value = entry[:element_float]
                       when "element_bigdecimal"
-                        element_value = ::BigDecimal.new(entry[:element_bigdecimal].to_s)
+                        element_value = BigDecimal(entry[:element_bigdecimal].to_s)
                       when "element_datetime"
                         element_value = entry[:element_datetime]
                       when "element_text"
@@ -4522,7 +4545,7 @@ module GxG
                         when "element_float"
                           element_value = entry[:element_float]
                         when "element_bigdecimal"
-                          element_value = ::BigDecimal.new(entry[:element_bigdecimal].to_s)
+                          element_value = BigDecimal(entry[:element_bigdecimal].to_s)
                         when "element_datetime"
                           element_value = entry[:element_datetime]
                         when "element_text"
@@ -5267,7 +5290,7 @@ module GxG
             op_frame = {:operation => :merge_format, :data => []}
             the_records[:formats].each_pair do |the_uuid, the_format_record|
               if the_format_record[:version].is_a?(::String)
-                the_format_record[:version] = ::BigDecimal.new(the_format_record[:version])
+                the_format_record[:version] = BigDecimal(the_format_record[:version])
               end
               # gxg_import format content prior to sync update op
               the_format_record[:content] = ::Hash.gxg_import(the_format_record[:content])
@@ -5283,7 +5306,7 @@ module GxG
               the_records[:records].each do |the_record|
                 the_record.search do |value, selector, container|
                   if selector == :version && value.is_a?(::String)
-                    container[(selector)] = ::BigDecimal.new(value)
+                    container[(selector)] = BigDecimal(value)
                   end
                 end
               end
@@ -5325,14 +5348,14 @@ module GxG
                      when :element_boolean, :element_integer, :element_float, :element_text
                          entry[:target][(the_key)] = entry[:record][:content][(the_key)][:content]
                       when :element_bigdecimal
-                          entry[:target][(the_key)] = ::BigDecimal.new(entry[:record][:content][(the_key)][:content].to_s)
+                          entry[:target][(the_key)] = BigDecimal(entry[:record][:content][(the_key)][:content].to_s)
                       when :element_datetime
                         entry[:target][(the_key)] = ::Chronic::parse(entry[:record][:content][(the_key)][:content].to_s)
                       when :element_binary
                         entry[:target][(the_key)] = ::GxG::ByteArray.new(entry[:record][:content][(the_key)][:content].to_s.decode64)
                      end
                  end
-                entry[:target].version = ::BigDecimal.new(entry[:record][:version].to_s)
+                entry[:target].version = BigDecimal(entry[:record][:version].to_s)
                 entry[:target].format = entry[:record][:format].to_s.to_sym
             when :element_array
                 entry[:target].uuid = entry[:record][:uuid].to_s.to_sym
@@ -5352,14 +5375,14 @@ module GxG
                       when :element_boolean, :element_integer, :element_float, :element_text
                          entry[:target][(indexer)] = entry[:record][:content][(indexer)][:content]
                       when :element_bigdecimal
-                          entry[:target][(indexer)] = ::BigDecimal.new(entry[:record][:content][(indexer)][:content].to_s)
+                          entry[:target][(indexer)] = BigDecimal(entry[:record][:content][(indexer)][:content].to_s)
                       when :element_datetime
                         entry[:target][(indexer)] = ::Chronic::parse(entry[:record][:content][(indexer)][:content].to_s)
                       when :element_binary
                         entry[:target][(indexer)] = ::GxG::ByteArray.new(entry[:record][:content][(indexer)][:content].to_s.decode64)
                       end
                  end
-                entry[:target].version = ::BigDecimal.new(entry[:record][:version].to_s)
+                entry[:target].version = BigDecimal(entry[:record][:version].to_s)
                 entry[:target].constraint = entry[:record][:constraint].to_s.to_sym
             end
         end
@@ -5375,7 +5398,7 @@ module GxG
             op_frame = {:operation => :merge_format, :data => []}
             the_records[:formats].each_pair do |the_uuid, the_format_record|
               if the_format_record[:version].is_a?(::String)
-                the_format_record[:version] = ::BigDecimal.new(the_format_record[:version])
+                the_format_record[:version] = BigDecimal(the_format_record[:version])
               end
               # gxg_import format content prior to sync update op
               the_format_record[:content] = ::Hash.gxg_import(the_format_record[:content])
@@ -5396,7 +5419,7 @@ module GxG
               the_records[:records].each do |the_record|
                 the_record.search do |value, selector, container|
                   if selector == :version && value.is_a?(::String)
-                    container[(selector)] = ::BigDecimal.new(value)
+                    container[(selector)] = BigDecimal(value)
                   end
                 end
                 #

@@ -20,7 +20,7 @@ module GxG
       return @encoded_value <=> other.encoded_value()
     end
     def to_d()
-      ::BigDecimal.new(@encoded_value)
+      BigDecimal(@encoded_value)
     end
     def to_s()
       value.inspect

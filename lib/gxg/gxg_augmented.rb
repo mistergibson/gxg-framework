@@ -83,7 +83,7 @@ class Float
     initialize_clone
   end
   def to_d()
-    ::BigDecimal.new(self.to_s)
+    BigDecimal(self.to_s)
   end
 end
 #
@@ -2169,7 +2169,7 @@ class String
   end
   #
   def to_d()
-    ::BigDecimal.new(self)
+    BigDecimal(self)
   end
   #
   def numeric_values(categories=:any,delimiter="\t",locale=:en_US, numeric_base=10)
@@ -2915,6 +2915,10 @@ class String
       enumerator
     end
   end
+  #
+  def sql?()
+    GxG::sql_statement?(self)
+  end
   # Encoding format detection and handling: Serialized, JSON & binhex(base64)
   def serialized?()
     if ((self[0..7].to_s == "marshal:" || self[0..9].to_s == "structure:") && (self[8..-1].to_s.base64?() || self[10..-1].to_s.base64?()))
@@ -3213,7 +3217,7 @@ class Integer
   #  end
   #
   def to_d()
-    ::BigDecimal.new(("%#{::Float::DIG}f" % self.to_f))
+    BigDecimal(("%#{::Float::DIG}f" % self.to_f))
   end
 end
 # Alteration to Struct for support of structural processing:
@@ -3695,6 +3699,10 @@ class Hash
                 else
                   if the_class.respond_to?(:try_convert)
                     value = the_class.try_convert(value)
+                  else
+                    if the_class == ::BigDecimal
+                      value = BigDecimal(value.to_s)
+                    end
                   end
                 end
               end
