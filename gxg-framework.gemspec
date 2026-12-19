@@ -1,6 +1,6 @@
 Gem::Specification.new do |s|
   s.name        = 'gxg-framework'
-  s.version     = '0.0.86'
+  s.version     = '0.0.90'
   s.licenses    = ['HIPPOCRATIC 2.1', 'https://firstdonoharm.dev/version/2/1/license.html']
   s.summary     = "GxG Framework"
   s.description = "GxG Framework"
@@ -31,7 +31,7 @@ Gem::Specification.new do |s|
   end
   s.add_runtime_dependency 'nokogiri'
   s.add_runtime_dependency 'shared-mime-info'
-  s.add_runtime_dependency 'afp_mimemagic'
+  s.add_runtime_dependency 'mimemagic', '= 0.4.3'
   s.add_runtime_dependency 'rubysl-securerandom'
   s.add_runtime_dependency 'net-ssh'
   s.add_runtime_dependency 'net-scp'
@@ -49,7 +49,8 @@ Gem::Specification.new do |s|
   s.add_runtime_dependency 'stanford-core-nlp'
   s.add_runtime_dependency 'activitypub'
   # FIXME: waiting on this bug: https://github.com/tario/getsource/issues/6
-  # s.add_runtime_dependency 'shikashi'
+  s.add_runtime_dependency 'getsource', '= 0.2.2'
+  s.add_runtime_dependency 'shikashi'
   # ### Database Adapters:
   if ::RUBY_ENGINE == "jruby"
     s.add_runtime_dependency 'jdbc-sqlite3', '= 3.6.14.2.056'

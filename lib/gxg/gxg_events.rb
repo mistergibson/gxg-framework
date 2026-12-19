@@ -1,5 +1,5 @@
 # FIXME: waiting on this bug: https://github.com/tario/getsource/issues/6
-# require 'shikashi'
+require 'shikashi'
 #
 module GxG
   # Satisfy Constant References
@@ -234,54 +234,54 @@ module GxG
     def self.set_vocabulary(title=nil, the_class=nil, blacklist=[])
       result = false
       # FIXME: /opt/jruby-10.1.3.1/lib/ruby/gems/shared/gems/gxg-framework-0.0.80/lib/gxg/gxg_events.rb:252:in 'set_vocabulary': undefined local variable or method 'blocklist' for module GxG::Agents (NameError)
-      # # Validate Inputs
-      # unless title.to_s.size > 0
-      #   raise Exception.new("You MUST supply a title String or Symbol for the vocabulary")
-      # end
-      # if title.to_s.size > 256
-      #   raise Exception.new("Title is restricted to 256 characters.")
-      # end
-      # title = title.to_s.to_sym
-      # if the_class.is_any?(::String, ::Symbol, Class)
-      #   the_class = the_class.to_s
-      # else
-      #   raise Exception.new("You MUST supply the class as a String, Symbol or class reference.")
-      # end
-      # if blacklist.is_any?(::Array, GxG::Database::DetachedArray, GxG::Database::PersistedArray)
-      #   new_list = []
-      #   blacklist.each do |method_name|
-      #     new_list << method_name.to_s
-      #   end
-      #   blacklist = new_list
-      # else
-      #   raise Exception.new("You MUST supply the method blocklist as a Array, GxG::Database::DetachedArray, or GxG::Database::PersistedArray")
-      # end
-      # #
-      # GXG_AGENTS_SAFETY.synchronize {
-      #   classes = GXG_AGENTS[:vocabularies][(title.to_s.to_sym)]
-      #   unless classes
-      #     GXG_AGENTS[:vocabularies][(title.to_s.to_sym)] = []
-      #     classes = GXG_AGENTS[:vocabularies][(title.to_s.to_sym)]
-      #   end
-      #   class_index = nil
-      #   classes.each_with_index do |a_class, the_index|
-      #     if a_class[:class] == the_class
-      #       class_index = the_index
-      #       break
-      #       #
-      #     end
-      #   end
-      #   #
-      #   if class_index
-      #     GXG_AGENTS[:vocabularies][(title.to_s.to_sym)][(class_index)] = {:class => the_class.to_s, :blocklist => blocklist}
-      #     result = true
-      #   else
-      #     GXG_AGENTS[:vocabularies][(title.to_s.to_sym)] << {:class => the_class.to_s, :blocklist => blocklist}
-      #     result = true
-      #   end
-      # }
-      # #
-      # #
+      # Validate Inputs
+      unless title.to_s.size > 0
+        raise Exception.new("You MUST supply a title String or Symbol for the vocabulary")
+      end
+      if title.to_s.size > 256
+        raise Exception.new("Title is restricted to 256 characters.")
+      end
+      title = title.to_s.to_sym
+      if the_class.is_any?(::String, ::Symbol, Class)
+        the_class = the_class.to_s
+      else
+        raise Exception.new("You MUST supply the class as a String, Symbol or class reference.")
+      end
+      if blacklist.is_any?(::Array, GxG::Database::DetachedArray, GxG::Database::PersistedArray)
+        new_list = []
+        blacklist.each do |method_name|
+          new_list << method_name.to_s
+        end
+        blacklist = new_list
+      else
+        raise Exception.new("You MUST supply the method blacklist as a Array, GxG::Database::DetachedArray, or GxG::Database::PersistedArray")
+      end
+      #
+      GXG_AGENTS_SAFETY.synchronize {
+        classes = GXG_AGENTS[:vocabularies][(title.to_s.to_sym)]
+        unless classes
+          GXG_AGENTS[:vocabularies][(title.to_s.to_sym)] = []
+          classes = GXG_AGENTS[:vocabularies][(title.to_s.to_sym)]
+        end
+        class_index = nil
+        classes.each_with_index do |a_class, the_index|
+          if a_class[:class] == the_class
+            class_index = the_index
+            break
+            #
+          end
+        end
+        #
+        if class_index
+          GXG_AGENTS[:vocabularies][(title.to_s.to_sym)][(class_index)] = {:class => the_class.to_s, :blocklist => blacklist}
+          result = true
+        else
+          GXG_AGENTS[:vocabularies][(title.to_s.to_sym)] << {:class => the_class.to_s, :blocklist => blacklist}
+          result = true
+        end
+      }
+      #
+      #
       result
     end
     #
@@ -360,7 +360,7 @@ module GxG
       #
       def refresh_permissions(options=nil)
         # FIXME: waiting on this bug: https://github.com/tario/getsource/issues/6
-        # @permissions = ::Shikashi::Privileges.new
+        @permissions = ::Shikashi::Privileges.new
         @vocabulary.each_pair do |the_vocabulary, classlist|
           classlist.each do |the_class|
             blocklist = the_class[:blocklist]
@@ -408,39 +408,52 @@ module GxG
         @vocabulary = ::GxG::Agents::agent_vocabularies(@vocabularies)
         # Process Configuration
         # FIXME: waiting on this bug: https://github.com/tario/getsource/issues/6
-        # @sandbox =  ::Shikashi::Sandbox.new
+        @sandbox =  ::Shikashi::Sandbox.new
         self.refresh_permissions({})
         @busy = false
         self
       end
       #
-    end
-    #
-    def run(the_script=nil, options={})
-      result = nil
-      if the_script.is_any?(::String, ::GxG::Database::DetachedHash, ::GxG::Database::PersistedHash)
-        unless @busy == true
-          @busy = true
-          if the_script.is_a?(::String)
-            if the_script.base64?
-              the_script = the_script.decode64
+      def run(the_script=nil, options={})
+        result = nil
+        if the_script.is_any?(::String, ::GxG::Database::DetachedHash, ::GxG::Database::PersistedHash)
+          unless @busy == true
+            @busy = true
+            if the_script.is_a?(::String)
+              if the_script.base64?
+                the_script = the_script.decode64
+              end
+            else
+              # TODO: support detached and persisted script records.
+              # :ufs => "org.gxg.gui.script" ?
             end
-          else
-            # TODO: support detached and persisted script records.
-            # :ufs => "org.gxg.gui.script" ?
+            result = @sandbox.run(@permissions, the_script)
+            @busy = false
           end
-          result = @sandbox.run(@permissions, the_script)
-          @busy = false
+        else
+          raise Exception.new("You MUST supply a script as a ::String, ::GxG::Database::DetachedHash, or ::GxG::Database::PersistedHash")
         end
-      else
-        raise Exception.new("You MUST supply a script as a ::String, ::GxG::Database::DetachedHash, or ::GxG::Database::PersistedHash")
+        result
       end
-      result
-    end
-    # end Container
-    #
+      # end Container
+      end
+      # ### Agent
+      # {
+      #   uuid: "554b1f0b-164c-4c9f-85d8-8a75238121d0",
+      #   type: :structure,
+      #   ufs: :"org.gxg.component.agent",
+      #   title: "Agent",
+      #   version: 0.0,
+      #   mime_types: "",
+      #   content: {component: "agent", type: "text/ruby", requirements: ["bootstrap"], options: {credential: "00000000-0000-4000-0000-000000000000"}, script: "", content: []}
+      # }
+      #
+      class Agent
+        # end Agent
+      end
+      #
   end
-  #
+  # ### Channel Manager
   module Messages
     class Channel
       #
