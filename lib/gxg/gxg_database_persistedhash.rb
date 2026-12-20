@@ -27,7 +27,7 @@ module GxG
       def title=(the_title=nil)
         if the_title
           @title = the_title.to_s[0..255]
-          self.increment_version
+          self.set_title(the_title.to_s)
         end
       end
       #

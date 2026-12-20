@@ -327,6 +327,68 @@ module GxG
       #
       result
     end
+    #
+    def self.load_agent_vocabularies(options={})
+      the_db = ::GxG::DB[:roles][:software]
+      if the_db.is_a?(::GxG::Database::Database)
+        the_db.uuid_list(::GxG::DB[:administrator],{ufs: "org.gxg.component.agent.vocabulary"}).each do |entry|
+          the_uuid = entry[:uuid]
+          if ::GxG::valid_uuid?(the_uuid)
+            the_record = the_db.retrieve_by_uuid(the_uuid, ::GxG::DB[:administrator])
+            if the_record
+              the_record[:requirements].each do |item|
+                ::GxG::Agents::set_vocabulary(the_record.title.to_s.to_sym, item[:class].to_s, item[:blocklist])
+              end
+              the_record.deactivate
+            end
+          end
+        end
+      end
+      #
+      true
+    end
+    #
+    def self.save_agent_vocabularies(options={})
+      the_db = ::GxG::DB[:roles][:software]
+      if the_db.is_a?(::GxG::Database::Database)
+        active_list = ::GxG::Agents::agent_vocabularies()
+        active_list.each_pair do |the_title, classlist|
+          the_reference = the_db.uuid_list(::GxG::DB[:administrator],{ufs: "org.gxg.component.agent.vocabulary", title: (the_title.to_s)}).first
+          if the_reference
+            # Update
+            the_record = the_db.retrieve_by_uuid(the_reference[:uuid].to_s.to_sym, ::GxG::DB[:administrator])
+            if the_record
+              the_record.wait_for_reservation()
+              requirements = []
+              classlist.each do |entry|
+                requirements << {class: entry[:class].to_s, blocklist: entry[:blocklist].clone}
+              end
+              the_record.set_title(the_title.to_s)
+              the_record[:requirements] = requirements
+              the_record.save
+              the_record.deactivate
+            else
+              # ???
+            end
+          else
+            # Create
+            the_record = new_structure(::GxG::DB[:administrator], {ufs: "org.gxg.component.agent.vocabulary"}, :software)
+            the_record.wait_for_reservation()
+            requirements = []
+            classlist.each do |entry|
+              requirements << {class: entry[:class].to_s, blocklist: entry[:blocklist].clone}
+            end
+            the_record.title = the_title.to_s
+            the_record[:requirements] = requirements
+            the_record.save
+            the_record.deactivate
+          end
+          #
+        end
+      end
+      #
+      true
+    end
     # ### Containers and Agents
     class Container
       def self.new_configuration(options={})
@@ -448,6 +510,17 @@ module GxG
       #   content: {component: "agent", type: "text/ruby", requirements: ["bootstrap"], options: {credential: "00000000-0000-4000-0000-000000000000"}, script: "", content: []}
       # }
       #
+      # ### Agent Vocabulary
+      # {
+      #   uuid: "5432d385-aaae-4858-9967-7ced032784bb",
+      #   type: :structure,
+      #   ufs: :"org.gxg.component.agent.vocabulary",
+      #   title: "Agent Vocabulary",
+      #   version: 0.0,
+      #   mime_types: "",
+      #   content: {component: "vocabulary", type: "text/ruby", requirements: [], options: {}}
+      # }
+      # --> the_vocab = new_structure(::GxG::DB[:administrator], {ufs: "org.gxg.component.agent.vocabulary"}, :software)
       class Agent
         # end Agent
       end

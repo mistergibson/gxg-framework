@@ -742,7 +742,7 @@ unless load_error
     #
     def new_structure(credential=nil, ufs_criteria=nil, the_role=:data)
       result = nil
-      if ::GxG::valud_uuid?(credential)
+      if ::GxG::valid_uuid?(credential)
         unless ufs_criteria.is_a?(::Hash)
           ufs_criteria = nil
         end
