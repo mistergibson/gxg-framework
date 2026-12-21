@@ -378,7 +378,7 @@ module GxG
             classlist.each do |entry|
               requirements << {class: entry[:class].to_s, blocklist: entry[:blocklist].clone}
             end
-            the_record.title = the_title.to_s
+            the_record.set_title(the_title.to_s)
             the_record[:requirements] = requirements
             the_record.save
             the_record.deactivate
@@ -434,12 +434,34 @@ module GxG
             end
           end
         end
-        # Publish Containter Toolbox Method
+        # Publish Containter Toolbox Methods
         @permissions.object(self).allow(:container_vocabulary)
+        @permissions.object(self).allow(:agent_content)
+        @permissions.object(self).allow(:input)
+        @permissions.object(self).allow(:credential)
         true
       end
       #
+      def input()
+        @input
+      end
+      #
+      def agent_content(options={})
+        result = nil
+        if @agent_record
+          if @agent_record[:content].is_any?(::Array, ::GxG::Database::DetachedArray, ::GxG::Database::PersistedArray)
+            result = @agent_record[:content]
+          end
+        end
+        result
+      end
+      #
+      def credential()
+        @configuration[:credential].to_s.clone.to_sym
+      end
+      #
       def initialize(the_configuration=nil)
+        @input = nil
         @vocabularies = []
         if the_configuration.is_any?(::Hash, ::GxG::Database::DetachedHash, ::GxG::Database::PersistedHash)
           # Validate Configuration
@@ -461,9 +483,14 @@ module GxG
             @vocabularies << the_configuration[:vocabularies].clone.to_s.to_sym
           end
         else
-          @configuration = ::GxG::Agents::new_configuration({})
+          @configuration = ::GxG::Agents::Container::new_configuration({})
           @configuration[:vocabularies].each do |the_vocabulary|
             @vocabularies << the_vocabulary.clone.to_s.to_sym
+          end
+          if @configuration[:agent_record].is_any?(::Hash, ::GxG::Database::DetachedHash, ::GxG::Database::PersistedHash)
+            @agent_record = @configuration[:agent_record]
+          else
+            @agent_record = nil
           end
         end
         #
@@ -489,7 +516,14 @@ module GxG
               # TODO: support detached and persisted script records.
               # :ufs => "org.gxg.gui.script" ?
             end
+            if options[(:input)]
+              @input = options[(:input)]
+            end
+            if @agent_record
+              # TODO: plan expansion
+            end
             result = @sandbox.run(@permissions, the_script)
+            @input = nil
             @busy = false
           end
         else
@@ -507,7 +541,7 @@ module GxG
       #   title: "Agent",
       #   version: 0.0,
       #   mime_types: "",
-      #   content: {component: "agent", type: "text/ruby", requirements: ["bootstrap"], options: {credential: "00000000-0000-4000-0000-000000000000"}, script: "", content: []}
+      #   content: {component: "agent", type: "text/ruby", requirements: ["bootstrap"], options: {}, script: "", content: []}
       # }
       #
       # ### Agent Vocabulary
@@ -521,7 +555,184 @@ module GxG
       #   content: {component: "vocabulary", type: "text/ruby", requirements: [], options: {}}
       # }
       # --> the_vocab = new_structure(::GxG::DB[:administrator], {ufs: "org.gxg.component.agent.vocabulary"}, :software)
+      # ### Agent Toolbox
+      def self.agent_manifest(options={})
+        the_db = ::GxG::DB[:roles][:software]
+        if the_db.is_a?(::GxG::Database::Database)
+          result = the_db.uuid_list(::GxG::DB[:administrator],{ufs: "org.gxg.component.agent", select: [:uuid, :title, :version]})
+        else
+          log_warning({warning: ":software database is offline"})
+          result = []
+        end
+        result
+      end
+      #
       class Agent
+
+        private
+
+        def compile_container()
+          new_requirements = []
+          @agent_record[:requirements].each do |the_vocabulary|
+            new_requirements << the_vocabulary.to_s.to_sym
+          end
+          @container_configuration[:vocabularies] = new_requirements
+          #
+          @container_configuration[:agent_record] = @agent_record
+          #
+          @container = ::GxG::Agents::Container.new(@container_configuration)
+          true
+        end
+
+        public
+
+        def initialize(credential=:"00000000-0000-4000-0000-000000000000", agent_reference=nil)
+          unless ::GxG::valid_uuid?(credential)
+            raise Exception.new("You MUST provide a valid UUID as credential (who you are running as).")
+          end
+          the_db = ::GxG::DB[:roles][:software]
+          unless the_db.is_a?(::GxG::Database::Database)
+            raise Exception.new("The :software database is offline. I cannot access the Agent records.")
+          end
+          @agent_record = nil
+          available_agents = ::GxG::Agents::agent_manifest({})
+          if agent_reference.is_any?(::String, ::Symbol)
+            found = nil
+            available_agents.each do |entry|
+              if agent_reference.to_s == entry[:uuid].to_s || agent_reference.to_s == entry[:title].to_s
+                found = entry[:uuid].to_s.to_sym
+                break
+              end
+            end
+            unless found
+              raise Exception.new("Agent #{agent_reference.inspect} not found in :software database.")
+            end
+            # load
+            the_record = the_db.retrieve_by_uuid(found, ::GxG::DB[:administrator])
+            if the_record
+              @agent_record = the_record
+            else
+              raise Exception.new("Agent #{agent_reference.inspect} failed to load.")
+            end
+          else
+            # create
+            the_record = new_structure(::GxG::DB[:administrator], {ufs: "org.gxg.component.agent"}, :software)
+            the_record.wait_for_reservation()
+            the_record.set_title("Untitled Agent #{the_record.uuid.to_s}")
+            the_record.save
+            the_record.release_reservation
+            @agent_record = the_record
+          end
+          unless @agent_record
+              raise Exception.new("Agent record failed to load or be created.")
+          end
+          @container_configuration = ::GxG::Agents::Container::new_configuration({})
+          # Container Configuration
+          @container_configuration[:credential] = credential.to_s.to_sym
+          @agent_record[:requirements].each do |the_vocabulary|
+            unless @container_configuration[:vocabularies].include?(the_vocabulary.to_s.to_sym)
+              @container_configuration[:vocabularies] << the_vocabulary.to_s.to_sym
+            end
+          end
+          #
+          @container = nil
+          compile_container
+          unless @container
+            raise Exception.new("Container preparation failed.")
+          end
+          #
+          self
+        end
+        #
+        def uuid()
+          result = nil
+          if @agent_record
+            result = @agent_record.uuid.to_s.clone.to_sym
+          end
+          result
+        end
+        #
+        def title()
+          if @agent_record
+            @agent_record.title.to_s.clone
+          else
+            nil
+          end
+        end
+        #
+        def title=(the_title=nil)
+          if @agent_record
+            @agent_record.wait_for_reservation()
+            @agent_record.set_title(the_title.to_s)
+            @agent_record.save
+            @agent_record.release_reservation
+            @agent_record.title.to_s.clone
+          else
+            nil
+          end
+        end
+        #
+        def version()
+          result = nil
+          if @agent_record
+            result = BigDecimal(@agent_record.version.to_s)
+          end
+          result
+        end
+        #
+        def requirements()
+          result = []
+          if @agent_record
+            @agent_record[:requirements].each do |the_vocabulary|
+              unless result.include?(the_vocabulary.to_s.to_sym)
+                result << the_vocabulary.to_s.to_sym
+              end
+            end
+          end
+          result
+        end
+        #
+        def add_requirement(the_vocabulary=nil)
+          result = false
+          if the_vocabulary
+            unless @agent_record[:requirements].include?(the_vocabulary.to_s)
+              @agent_record.wait_for_reservation()
+              @agent_record[:requirements] << the_vocabulary.to_s
+              @agent_record.save
+              @agent_record.release_reservation
+              compile_container
+              result = true
+            end
+          end
+          result
+        end
+        #
+        def remove_requirement(the_vocabulary=nil)
+          result = false
+          if the_vocabulary
+            if @agent_record[:requirements].include?(the_vocabulary.to_s)
+              @agent_record.wait_for_reservation()
+              @agent_record[:requirements].delete_at(@agent_record[:requirements].index(the_vocabulary.to_s))
+              @agent_record.save
+              @agent_record.release_reservation
+              compile_container
+              result = true
+            end
+          end
+          result
+        end
+        #
+        def run(input_data=nil)
+          result = nil
+          if @container && @agent_record
+            begin
+              result = @container.run(@agent_record[:script].to_s, {:input => input_data})
+            rescue Exception => the_error
+              log_error({:result => nil, :error => the_error})
+            end
+          end
+          result
+        end
         # end Agent
       end
       #
